@@ -1,0 +1,80 @@
+dataset:
+  train:
+    # Peptides
+    - class: FixedBatchWrapper
+      dataset:
+        class: PeptideDataset
+        mmap_dir: ./datasets/peptide/CPSea1.0/CPSea/processed
+        specify_index: ./datasets/peptide/CPSea1.0/CPSea/processed/train_index.txt
+        cluster: ./datasets/peptide/CPSea1.0/CPSea/processed/train.cluster
+        is_valid: false 
+      batch_size: 8
+  valid:
+    - class: FixedBatchWrapper
+      dataset: 
+        class: PeptideDataset
+        mmap_dir: ./datasets/peptide/CPSea1.0/CPSea/processed
+        specify_index: ./datasets/peptide/CPSea1.0/CPSea/processed/valid_index.txt
+        cluster: ./datasets/peptide/CPSea1.0/CPSea/processed/valid.cluster
+        is_valid: true  
+        valid_n_sample: 1000  
+      batch_size: 4
+
+dataloader:
+  train:
+    shuffle: true
+    num_workers: 8
+  valid:
+    num_workers: 8
+
+trainer:
+  class: LDMTrainer
+  criterion: loss
+  config:
+    max_epoch: 500
+    save_topk: 20
+    val_freq: 1
+    val_batch_interval: 2500 
+    save_dir: ./ckpts/cpmirror
+    patience: 10
+    metric_min_better: true
+    proj_name: UniMoMo # for wandb
+    logger: tensorboard # if you want to use wandb, please comment this line 
+    grad_clip: 1.0
+
+    optimizer:
+      class: AdamW
+      lr: 1.0e-4
+
+    scheduler:
+      class: ReduceLROnPlateau
+      factor: 0.8
+      patience: 5
+      mode: min
+      frequency: val_epoch
+      min_lr: 5.0e-6
+
+model:
+  class: LDMMolDesign
+  autoencoder_ckpt: '' # load by yourself
+  latent_deterministic: true  # without resample in training
+  hidden_size: 512
+  num_steps: 100
+  h_loss_weight: 1.0
+  std: 10.0
+  diffusion_opt:
+    trans_seq_type: Diffusion
+    trans_pos_type: Diffusion
+    encoder_type: EPT
+    encoder_opt:
+      n_layers: 6
+      n_rbf: 64
+      cutoff: 3.0  # already normalized
+      n_head: 8
+      use_edge_feat: true
+      pre_norm: true
+      efficient: false
+      vector_act: layernorm
+  is_aa_corrupt_ratio: 0.1
+
+load_ckpt: ''

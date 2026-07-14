@@ -1,0 +1,16 @@
+dataset:
+  pdb_paths:
+    - ./api/8GPN.pdb
+  tgt_chains:
+    - ABCDEFGHI
+  lig_chains:
+    - K
+  pocket_threshold: 10.0
+
+templates:
+  - class: LinearPeptide
+    size_min: 10
+    size_max: 12
+
+batch_size: 8
+n_samples: 20  # 20 candidates for each complex

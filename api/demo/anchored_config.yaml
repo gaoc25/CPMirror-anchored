@@ -1,0 +1,77 @@
+# =============================================================================
+#  Anchored cyclic peptide generation — E3 ligase inhibitory peptide design
+# =============================================================================
+#
+#  Targets:
+#    SMURF1  (PDB: 9FSK)  — catalytic Cys725,  assisted by His723
+#    E6AP    (PDB: 1D5F)  — catalytic Cys820,  assisted by His818
+#    TRIP12  (PDB: 9KEN)  — catalytic Cys1959
+#
+#  Strategy:
+#    Anchor one or two peptide residues at positions near the catalytic Cys
+#    and/or His.  The rest of the peptide adapts to the C-lobe surface through
+#    the unconstrained LDM denoising process.
+#
+#  Usage:
+#    python -m api.generate_anchored \
+#      --config api/demo/anchored_config.yaml \
+#      --ckpt checkpoints/model.ckpt \
+#      --save_dir ./outputs/anchored_smurf1 \
+#      --gpu 0
+# =============================================================================
+
+dataset:
+  # === SMURF1 (9FSK) ===
+  pdb_paths:
+    - ./data/pdbs/9FSK.pdb
+  tgt_chains:
+    - A               # receptor chain (HECT domain / C-lobe)
+  lig_chains: []      # no reference ligand — de novo design
+  pocket_threshold: 12.0
+
+templates:
+  - class: CyclicPeptide
+    size_min: 10
+    size_max: 17
+
+# ---------------------------------------------------------------------------
+#  Anchor configuration (inside sample_opt)
+# ---------------------------------------------------------------------------
+#  Hard mode  — anchor follows exact DDPM trajectory (recommended)
+#  Soft mode  — energy gradient guidance (more diversity, less precision)
+#
+#  "block_idx" is 0-indexed within the generated peptide blocks.
+#  "target_xyz" is the target position in the ORIGINAL PDB coordinate frame
+#  (the script handles mirroring when chirality=D automatically).
+#  "fix_aa" optionally forces the residue to a specific amino acid type.
+# ---------------------------------------------------------------------------
+sample_opt:
+  cyclic_type: disulf          # disulfide, headtail, thioether, isopep
+  vae_decode_n_iter: 10
+
+  anchor:
+    mode: hard                 # "hard" or "soft"
+
+    # -------------------------------------------------------------------
+    #  Anchor 1 — positioned near SMURF1 catalytic Cys725 SG
+    #  (replace [x, y, z] with actual coordinates from the PDB file)
+    #  Block 0 = N-terminal-most residue of the generated peptide
+    # -------------------------------------------------------------------
+    residues:
+      - block_idx: 0
+        target_xyz: [12.345, -3.210, 8.765]   # TODO: near Cys725 SG
+        fix_aa: CYS                            # optional: force Cys
+
+      # -------------------------------------------------------------------
+      #  Anchor 2 — positioned near SMURF1 catalytic His723 NE2
+      #  Uncomment for dual-anchor design:
+      # -------------------------------------------------------------------
+      # - block_idx: 2
+      #   target_xyz: [10.100, -5.800, 6.300]  # TODO: near His723 NE2
+      #   fix_aa: null                          # free amino acid choice
+
+    soft_weight: 1.0           # only used for mode: soft
+
+chirality: L                   # use D for mirror-image D-peptide design
+batch_size: 50
+n_samples: 100
